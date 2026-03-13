@@ -1,0 +1,75 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Backend Test</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f0f2f5; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        button { background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin: 5px; font-size: 14px; }
+        #result { margin-top: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 5px; background: #f9f9f9; }
+        .success { color: #155724; background: #d4edda; padding: 10px; border-radius: 5px; }
+        .error { color: #721c24; background: #f8d7da; padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🔧 Backend Connection Test</h2>
+        
+        <button onclick="testConnection()">1. Test Connection</button>
+        <button onclick="testUpload()">2. Test Upload</button>
+        
+        <input type="file" id="fileInput" accept="image/*" style="display:none">
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function testConnection() {
+            const result = document.getElementById('result');
+            result.innerHTML = 'Testing connection...';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/test');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = '<div class="success">✅ Connected!<br><pre>' + 
+                        JSON.stringify(data, null, 2) + '</pre></div>';
+                } else {
+                    result.innerHTML = '<div class="error">❌ Error: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                result.innerHTML = '<div class="error">❌ Cannot connect. Make sure backend is running on port 5000</div>';
+            }
+        }
+
+        async function testUpload() {
+            document.getElementById('fileInput').click();
+        }
+
+        document.getElementById('fileInput').onchange = async function() {
+            const file = this.files[0];
+            if (!file) return;
+            
+            const result = document.getElementById('result');
+            result.innerHTML = 'Uploading...';
+            
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                result.innerHTML = '<div class="success">✅ Upload successful!<br><pre>' + 
+                    JSON.stringify(data, null, 2) + '</pre></div>';
+            } catch (error) {
+                result.innerHTML = '<div class="error">❌ Error: ' + error.message + '</div>';
+            }
+        };
+    </script>
+</body>
+</html>

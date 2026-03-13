@@ -1,0 +1,242 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>LaunchPad Pro</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        .upload-area:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+        .upload-area i {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        #preview {
+            max-width: 100%;
+            max-height: 300px;
+            display: none;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+        #result {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+        .loading {
+            text-align: center;
+            color: #667eea;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .product-info {
+            margin-top: 20px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-label {
+            font-weight: bold;
+            color: #555;
+        }
+        .info-value {
+            color: #333;
+        }
+        .features {
+            margin-top: 20px;
+        }
+        .features li {
+            margin: 5px 0;
+            color: #555;
+        }
+        .price {
+            font-size: 24px;
+            color: #667eea;
+            font-weight: bold;
+            text-align: right;
+            margin-top: 20px;
+        }
+        .error {
+            color: #dc3545;
+            padding: 10px;
+            background: #f8d7da;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 LaunchPad Pro</h1>
+        <p class="subtitle">AI-Powered Product Analysis</p>
+
+        <input type="file" id="fileInput" accept="image/*" hidden>
+
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <p>Click to upload product image</p>
+            <small>JPG, PNG, WEBP (Max 50MB)</small>
+        </div>
+
+        <img id="preview" src="" alt="Preview">
+
+        <div id="result"></div>
+    </div>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        document.getElementById('fileInput').onchange = async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('preview').src = e.target.result;
+                document.getElementById('preview').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+
+            // Show loading
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing product...</p>
+                </div>
+            `;
+
+            // Upload and analyze
+            const formData = new FormData();
+            formData.append('image', file);
+
+            try {
+                const response = await fetch('http://localhost:5000/api/vision/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayProduct(data.data);
+                } else {
+                    resultDiv.innerHTML = `<div class="error">Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>Connection Error!</strong><br>
+                        Make sure backend is running on port 5000<br>
+                        <small>${error.message}</small>
+                    </div>
+                `;
+            }
+        };
+
+        function displayProduct(product) {
+            const resultDiv = document.getElementById('result');
+            
+            let featuresHtml = '';
+            if (product.features && product.features.length) {
+                featuresHtml = '<div class="features"><h4>Features:</h4><ul>';
+                product.features.forEach(f => {
+                    featuresHtml += `<li>✨ ${f}</li>`;
+                });
+                featuresHtml += '</ul></div>';
+            }
+
+            resultDiv.innerHTML = `
+                <div class="product-info">
+                    <h2>${product.name}</h2>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Category:</span>
+                        <span class="info-value">${product.category}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Material:</span>
+                        <span class="info-value">${product.material}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Color:</span>
+                        <span class="info-value">${product.color}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Dimensions:</span>
+                        <span class="info-value">${product.dimensions.length_cm}cm × ${product.dimensions.width_cm}cm × ${product.dimensions.height_cm}cm</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Weight:</span>
+                        <span class="info-value">${product.dimensions.weight_g}g</span>
+                    </div>
+                    
+                    ${featuresHtml}
+                    
+                    <div class="price">₹${product.price}</div>
+                    
+                    <div style="margin-top: 10px; font-size: 12px; color: #999;">
+                        Confidence: ${Math.round(product.confidence * 100)}%
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
